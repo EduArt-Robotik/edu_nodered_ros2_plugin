@@ -1,5 +1,5 @@
 ARG ROS_DISTRO=jazzy
-FROM eduartrobotik/eduart-robot:1.0.2
+FROM eduartrobotik/eduart-robot:1.1.0
 
 # Avoid interactuation with installation of some package that needs the locale.
 USER root
@@ -76,7 +76,7 @@ RUN cd /home/$USER/ros/src/ \
     && cp package_ROS2.xml package.xml \
     && source /opt/ros/$ROS_DISTRO/setup.bash \
     && cd /home/$USER/ros \
-    && colcon build --symlink-install --event-handlers console_direct+ --cmake-args -DCMAKE_BUILD_TYPE=Release -DROS_EDITION=ROS2 -DHUMBLE_ROS=humble --packages-select livox_ros_driver2
+    && colcon build --symlink-install --event-handlers console_direct+ --cmake-args -DCMAKE_BUILD_TYPE=Release -DROS_EDITION=ROS2 -DDISTRO_ROS=jazzy --packages-select livox_ros_driver2
 
 USER root
 
