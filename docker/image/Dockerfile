@@ -1,5 +1,5 @@
 ARG ROS_DISTRO=jazzy
-FROM eduartrobotik/eduart-robot:0.5.0
+FROM eduartrobotik/eduart-robot:1.0.2
 
 # Avoid interactuation with installation of some package that needs the locale.
 USER root
@@ -13,21 +13,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Use a bash shell so it is possigle to run things like `source` (required for colcon builds)
 SHELL ["/bin/bash", "-c"]
 
-# Installing Node Red with ROS2 node.js integration
-# RUN echo "Installing Node Red with ROS2 Plugin" \
-#     cd /home/$USER \
-#     && wget https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.1/install.sh \
-#     && chmod u+x install.sh \
-#     && ./install.sh \
-#     && export NVM_DIR="$HOME/.nvm" \
-#     && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion" \
-#     && nvm install 18 node \
-#     && source /opt/ros/$ROS_DISTRO/setup.bash \
-#     && source /home/user/ros/install/setup.bash \
-#     && npm install -g --unsafe-perm \
-#         node-red \
-#         rclnodejs \
-#         cron
 
 # Install Integration Service dependencies
 RUN apt-get update \
@@ -65,12 +50,39 @@ RUN apt-get update \
         ros-$ROS_DISTRO-aruco-opencv-msgs \
         ros-$ROS_DISTRO-zbar-ros-interfaces
 
+# Add custom ROS messages via sources
+# Livox ROS2 driver
+USER root
+RUN apt-get update \
+    && apt-get install -y \
+        ros-$ROS_DISTRO-pcl-ros
+
+RUN cd /tmp \
+    && git clone https://github.com/Livox-SDK/Livox-SDK2.git \
+    && cd /tmp/Livox-SDK2/ \
+    && sed -i '0,/^#include/ s/^#include.*/&\n#include <cstdint>/' sdk_core/comm/define.h \
+    && sed -i '0,/^#include/ s/^#include.*/&\n#include <cstdint>/' sdk_core/logger_handler/file_manager.h \ 
+    && mkdir build \
+    && cd build/ \
+    && cmake .. \
+    && make -j$(($(nproc)-1)) \
+    && make install
+
+USER $USER
+RUN cd /home/$USER/ros/src/ \
+    && git clone --branch master https://github.com/Livox-SDK/livox_ros_driver2.git \
+    && cd livox_ros_driver2 \
+    && cp -r launch_ROS2 launch \
+    && cp package_ROS2.xml package.xml \
+    && source /opt/ros/$ROS_DISTRO/setup.bash \
+    && cd /home/$USER/ros \
+    && colcon build --symlink-install --event-handlers console_direct+ --cmake-args -DCMAKE_BUILD_TYPE=Release -DROS_EDITION=ROS2 -DHUMBLE_ROS=humble --packages-select livox_ros_driver2
+
+USER root
 
 # Install Node-RED and node-red-ros2-plugin
 RUN source /opt/ros/$ROS_DISTRO/setup.bash \
     && source /home/user/ros/install/setup.bash \
-    # && export NVM_DIR="$HOME/.nvm" \
-    # && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion" \
     && npm install -g --unsafe-perm \
         rimraf \
         uuid \
@@ -85,8 +97,6 @@ RUN echo "installing plugins" \
     && npm install -g node-red-dashboard \
     # Installing
     && cd /home/user/ \
-    # && export NVM_DIR="$HOME/.nvm" \
-    # && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion" \
     && npm install -g ./edu_nodered_ros2_plugin
 
 RUN echo "creating storage for flow data" \
