@@ -1,0 +1,30 @@
+[
+    {
+        "id": "cec6f55d11724d2f",
+        "type": "ROS2 Bag Recorder",
+        "z": "ad162178b784ec06",
+        "bagFolder": "/home/user/ros/bags",
+        "topics": [
+            "/eduard/windrad_joe/imu",
+            "/eduard/windrad_joe/odometry",
+            "/livox/lidar",
+            "/livox/imu",
+            "/ground_truth/pose"
+        ],
+        "x": 920,
+        "y": 560,
+        "wires": [
+            [
+                "e4cee567c2846e42"
+            ]
+        ]
+    },
+    {
+        "id": "a4efa8fb061a95e7",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "edu-nodered-ros2-plugin": "1.0.1"
+        }
+    }
+]
