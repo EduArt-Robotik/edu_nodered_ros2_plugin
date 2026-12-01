@@ -51,26 +51,32 @@ RUN apt-get update \
         ros-$ROS_DISTRO-zbar-ros-interfaces
 
 # Add custom ROS messages via sources
-RUN echo "Adding custom ROS messages via sources" \
-    # Livox SDK2
-    && cd /tmp \
+# Livox ROS2 driver
+USER root
+RUN apt-get update \
+    && apt-get install -y \
+        ros-$ROS_DISTRO-pcl-ros
+
+RUN cd /tmp \
     && git clone https://github.com/Livox-SDK/Livox-SDK2.git \
-    && cd Livox-SDK2 \
-    && sed -i '/^#include/a#include <cstdint>' sdk_core/comm/define.h \
-    && sed -i '/^#include/a#include <cstdint>' sdk_core/logger_handler/file_manager.h \
+    && cd /tmp/Livox-SDK2/ \
+    && sed -i '0,/^#include/ s/^#include.*/&\n#include <cstdint>/' sdk_core/comm/define.h \
+    && sed -i '0,/^#include/ s/^#include.*/&\n#include <cstdint>/' sdk_core/logger_handler/file_manager.h \ 
     && mkdir build \
-    && cd build \
+    && cd build/ \
     && cmake .. \
-    && make -j$(nproc) \
-    && make install \
-    && rm -rf /tmp/Livox-SDK2
-    # ROS2 Interface for Livox SDK2
-USER user
-RUN cd /home/user/ros/src \
-    && git clone https://github.com/Livox-SDK/livox_ros_driver2.git \
+    && make -j$(($(nproc)-1)) \
+    && make install
+
+USER $USER
+RUN cd /home/$USER/ros/src/ \
+    && git clone --branch master https://github.com/Livox-SDK/livox_ros_driver2.git \
     && cd livox_ros_driver2 \
+    && cp -r launch_ROS2 launch \
+    && cp package_ROS2.xml package.xml \
     && source /opt/ros/$ROS_DISTRO/setup.bash \
-    && ./build.sh humble
+    && cd /home/$USER/ros \
+    && colcon build --symlink-install --event-handlers console_direct+ --cmake-args -DCMAKE_BUILD_TYPE=Release -DROS_EDITION=ROS2 -DHUMBLE_ROS=humble --packages-select livox_ros_driver2
 
 USER root
 
